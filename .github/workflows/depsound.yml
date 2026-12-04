@@ -1,22 +1,31 @@
 # depsound reviews its own dependency-update PRs (go.mod bumps and
-# github-actions uses: bumps), dogfooding depsound-action. One workflow, two
-# jobs; the security-model notes live in depsound-action's examples/.
+# github-actions uses: bumps), dogfooding depsound-action. Started by
+# depsound-trigger.yml; the security-model notes live in depsound-action's
+# examples/.
 name: depsound
 on:
-  pull_request_target:
+  workflow_run:
+    workflows: [depsound trigger]
+    types: [completed]
 
 permissions: {} # scopes are granted per job below
 
+concurrency:
+  group: depsound-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
 jobs:
   review:
+    if: ${{ github.event.workflow_run.event == 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
-      contents: read # diff the PR's manifests; this job never sees a write token
+      contents: read      # diff the PR's manifests; this job never sees a write token
+      pull-requests: read # find the PR whose head triggered this run
     steps:
       - uses: rvagg/depsound-action@3c56395372a1ec049362cc8b594183886d73abfb # v0.6.0
   post:
     needs: review
-    if: ${{ always() && needs.review.result != 'cancelled' }} # a failed review still posts its failure marker
+    if: ${{ always() && needs.review.result != 'cancelled' && github.event.workflow_run.event == 'pull_request' }} # a failed review still posts its failure marker
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write # upsert the sticky comment

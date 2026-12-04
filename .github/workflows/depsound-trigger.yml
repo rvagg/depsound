@@ -1,0 +1,12 @@
+# Starts depsound.yml through workflow_run; see depsound-action's examples/.
+name: depsound trigger
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "depsound reviews this head from the default branch workflow"
